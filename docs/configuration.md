@@ -14,7 +14,9 @@ its unit (`systemctl restart tcud@ttyACM0.service`).
 
 The modes:
 
-- `t234`: Jetson AGX Orin (`nv_tcu_demuxer -m T234`).
+- `t234`: Jetson AGX Orin (`nv_tcu_demuxer -m T234`). This is also the
+  default of
+  [`nv_tcu_demuxer`](https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/AT/JetsonLinuxDevelopmentTools/TegraCombinedUART.html#nv-tcu-demuxer-utility).
 - `t264`: Jetson AGX Thor (`nv_tcu_demuxer -m T264`).
 - `off`: do not start the demuxer for this TOPO. Use this when another tool
   needs the raw TCU tty.

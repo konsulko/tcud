@@ -3,12 +3,17 @@
 Stable console paths for the NVIDIA TOPO debug port on the Jetson AGX Orin and
 AGX Thor developer kits.
 
-The TOPO (Tegra On-Platform Operator) sends all the SoC consoles (CCPLEX,
-BPMP, TZ and others) on one USB serial port. NVIDIA's `nv_tcu_demuxer` splits
-that stream into one pty per console. The pty numbers follow allocation order,
-so `/dev/pts/16` can be CCPLEX today and something else tomorrow. See the
-[Jetson Linux developer guide](https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/AT/BoardAutomation.html)
-for the TOPO.
+The TOPO (Tegra On-Platform Operator) has four USB serial ports. The console
+port is the one on USB interface 01. It carries the
+[Tegra Combined UART](https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/AT/JetsonLinuxDevelopmentTools/TegraCombinedUART.html)
+(TCU), which combines all the SoC consoles (CCPLEX, BPMP, TZ and others) in
+one stream. NVIDIA's
+[`nv_tcu_demuxer`](https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/AT/JetsonLinuxDevelopmentTools/TegraCombinedUART.html#nv-tcu-demuxer-utility)
+splits that stream into one pty per console. The pty numbers follow
+allocation order, so `/dev/pts/16` can be CCPLEX today and something else
+tomorrow. See
+[Board Automation](https://docs.nvidia.com/jetson/archives/r39.2/DeveloperGuide/AT/BoardAutomation.html)
+in the Jetson Linux developer guide for the TOPO.
 
 tcud adds a udev rule and a systemd template unit. When you plug in a TOPO,
 systemd starts `nv_tcu_demuxer` for it, and tcud makes a symlink for each
@@ -67,22 +72,21 @@ that you plug in later, it starts automatically.
 
 ## Configure
 
-Edit `/etc/tcud.conf`. The default mode is `t234` (AGX Orin). For an AGX
-Thor, set `t264`:
+`nv_tcu_demuxer` needs the SoC family of the board. Its default is T234 (AGX
+Orin), and an AGX Thor needs `-m T264`. tcud uses the same default, so you
+only configure the TOPOs of AGX Thor boards. Edit `/etc/tcud.conf`:
 
 ```
-# Every TOPO on this host is a Thor.
-mode=t264
-
-# This one TOPO is an Orin.
-TOPOFC76E13B=t234
+# The TOPO of an AGX Thor.
+TOPOA735A12B=t264
 ```
 
-The USB descriptors of an Orin TOPO and a Thor TOPO are the same, so there is
-no reliable way to detect the board type. The only differences are implied
-data that the TOPO reports over HID, such as its GPIO list. Thus the mode
-comes from this file. tcud reads the file each time a TOPO is plugged in, so
-after an edit, unplug the TOPO and plug it in again.
+If most of your boards are AGX Thor, set `mode=t264` and add a line with
+`=t234` for each AGX Orin TOPO.
+
+tcud can't detect the board type, because an Orin TOPO and a Thor TOPO have
+the same USB descriptors. tcud reads the file each time a TOPO is plugged in,
+so after an edit, unplug the TOPO and plug it in again.
 
 See [docs/configuration.md](docs/configuration.md) for all the keys.
 
