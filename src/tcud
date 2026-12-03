@@ -107,15 +107,20 @@ case "$mode" in
 esac
 echo "tcud: ${KEY} on $DEV: mode=$mode ($from)"
 
-# NVIDIA ships nv_tcu_demuxer in the Jetson Linux BSP, at
-# Linux_for_Tegra/tools/demuxer/. This package does not include it. Exit 0 when it is missing: the unit
-# restarts on failure, so a failure here would restart for ever.
+# The package installs NVIDIA's nv_tcu_demuxer next to this helper. "demuxer="
+# overrides it. Without that copy, use the one on PATH. Exit 0 when there is
+# none: the unit restarts on failure, so a failure here would restart for ever.
 if [ -z "$DEMUXER" ]; then
-    DEMUXER=$(command -v nv_tcu_demuxer 2>/dev/null) || DEMUXER=""
+    bundled="$(dirname "$0")/nv_tcu_demuxer"
+    if [ -x "$bundled" ]; then
+        DEMUXER=$bundled
+    else
+        DEMUXER=$(command -v nv_tcu_demuxer 2>/dev/null) || DEMUXER=""
+    fi
 fi
 if [ -z "$DEMUXER" ] || [ ! -x "$DEMUXER" ]; then
     echo "tcud: nv_tcu_demuxer is not installed${DEMUXER:+ at $DEMUXER}" >&2
-    echo "tcud: install it from Linux_for_Tegra/tools/demuxer/ in the Jetson Linux BSP, or set demuxer= in $CONF" >&2
+    echo "tcud: reinstall tcud, or set demuxer= in $CONF" >&2
     done_clean "nv_tcu_demuxer is not installed"
 fi
 

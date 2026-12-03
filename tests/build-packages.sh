@@ -4,6 +4,7 @@
 # Build the package in a container for each distribution, lint it, install it,
 # check the installed unit and rule, and remove it. The packages go to
 # out/<distribution>/. Needs podman or docker.
+# Set TCUD_BSP_TARBALL to use a Jetson Linux BSP tarball that you already have.
 #
 # Usage: tests/build-packages.sh [image ...]
 set -eu
@@ -18,6 +19,10 @@ owner=""
 case "$ENGINE" in
     *docker) owner="-e HOST_UID=$(id -u) -e HOST_GID=$(id -g)" ;;
 esac
+
+# The packages include NVIDIA's binary. Get it first: from $TCUD_BSP_TARBALL,
+# the cache or a download (see nvidia/fetch.sh).
+"$TOP/nvidia/fetch.sh"
 
 rc=0
 for image in $IMAGES; do

@@ -23,7 +23,7 @@ if command -v apt-get >/dev/null; then
     mk-build-deps --install --remove \
         --tool 'apt-get -q -y --no-install-recommends' debian/control
     dpkg-buildpackage -us -uc -b
-    deb=$(ls ../tcud_*_all.deb)
+    deb=$(ls ../tcud_*_amd64.deb)
     lintian --fail-on error,warning "$deb"
     apt-get install -q -y "./$deb"
     pkg_remove="apt-get purge -q -y tcud"
@@ -37,7 +37,7 @@ elif command -v dnf >/dev/null; then
         --exclude=./.git --exclude=./out \
         -czf ~/rpmbuild/SOURCES/tcud-"$version".tar.gz .
     rpmbuild -ba fedora/tcud.spec
-    rpm=$(ls ~/rpmbuild/RPMS/noarch/tcud-*.rpm)
+    rpm=$(ls ~/rpmbuild/RPMS/x86_64/tcud-*.rpm)
     rpmlint -r fedora/tcud.rpmlintrc \
         fedora/tcud.spec "$rpm"
     dnf -q -y install "$rpm"
@@ -48,8 +48,9 @@ else
     exit 1
 fi
 
-# The installed files.
+# The installed files. The packaging must not modify NVIDIA's binary.
 test -x /usr/libexec/tcud/tcud
+grep ' nv_tcu_demuxer$' /build/nvidia/SHA256SUMS | sed 's|  |  /usr/libexec/tcud/|' | sha256sum -c
 unit=$(find /usr/lib/systemd/system /lib/systemd/system -name 'tcud@.service' 2>/dev/null | head -n 1)
 rules=$(find /usr/lib/udev/rules.d /lib/udev/rules.d -name '99-tcud.rules' 2>/dev/null | head -n 1)
 test -n "$unit"
@@ -72,6 +73,7 @@ fi
 
 $pkg_remove
 test ! -e /usr/libexec/tcud/tcud
+test ! -e /usr/libexec/tcud/nv_tcu_demuxer
 if [ -n "${HOST_UID:-}" ]; then
     chown "$HOST_UID:${HOST_GID:-$HOST_UID}" "$OUT"/*
 fi

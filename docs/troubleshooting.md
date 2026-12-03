@@ -24,8 +24,8 @@ journalctl -u 'tcud@*' -b
 
 The journal tells you why:
 
-- `nv_tcu_demuxer is not installed`: install it, or set `demuxer=` in
-  `/etc/tcud.conf`.
+- `nv_tcu_demuxer is not installed`: the `demuxer=` path in `/etc/tcud.conf`
+  is wrong, or the package copy is gone. Fix the path, or reinstall tcud.
 - `mode=off for <serial>`: the config turns this TOPO off.
 
 ## The unit restarts again and again

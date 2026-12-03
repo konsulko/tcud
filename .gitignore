@@ -7,3 +7,5 @@ debian/files
 debian/*.substvars
 debian/debhelper-build-stamp
 out/
+nvidia/nv_tcu_demuxer
+nvidia/Tegra_Software_License_Agreement-Tegra-Linux.txt

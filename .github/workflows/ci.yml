@@ -25,7 +25,7 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/mnt:ro" -w /mnt
           koalaman/shellcheck:v0.11.0
-          src/tcud tests/*.sh tests/fake-demuxer tests/gadget/*.sh debian/postinst debian/prerm debian/postrm
+          nvidia/fetch.sh src/tcud tests/*.sh tests/fake-demuxer tests/gadget/*.sh debian/postinst debian/prerm debian/postrm
       - name: Helper tests
         run: tests/run-helper-tests.sh
       - name: Versions match
@@ -38,8 +38,35 @@ jobs:
             refs/tags/v*) test "${GITHUB_REF#refs/tags/v}" = "$spec" ;;
           esac
 
+  # NVIDIA's nv_tcu_demuxer and its license are not in git. Get them from the
+  # Jetson Linux BSP once, check them against nvidia/SHA256SUMS, and give them
+  # to the package jobs. The cache holds only the two files, so a cache hit
+  # skips the 1.2 GB download.
+  fetch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: |
+            nvidia/nv_tcu_demuxer
+            nvidia/Tegra_Software_License_Agreement-Tegra-Linux.txt
+          key: nvidia-${{ hashFiles('nvidia/SHA256SUMS', 'nvidia/fetch.sh') }}
+      - name: Install lbzip2
+        run: sudo apt-get update -q && sudo apt-get install -q -y lbzip2
+      - name: Get nv_tcu_demuxer from the BSP
+        run: TCUD_CACHE="$RUNNER_TEMP/bsp" nvidia/fetch.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nvidia
+          path: |
+            nvidia/nv_tcu_demuxer
+            nvidia/Tegra_Software_License_Agreement-Tegra-Linux.txt
+          retention-days: 1
+
   package:
-    needs: lint
+    needs: [lint, fetch]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -49,6 +76,10 @@ jobs:
     container: ${{ matrix.image }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: nvidia
+          path: nvidia
       - name: Build, lint, install and remove
         run: SRC="$GITHUB_WORKSPACE" OUT="$RUNNER_TEMP/out" sh tests/container-build.sh
       - name: Artifact name
@@ -72,7 +103,7 @@ jobs:
             pattern: '*.deb'
           - distro: fedora-45
             artifact: packages-fedora-45
-            pattern: '*.noarch.rpm'
+            pattern: '*.x86_64.rpm'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -118,7 +149,7 @@ jobs:
             distro=${dir#dist/packages-}
             for f in "$dir"/*; do
               case "$f" in
-                *.deb) cp "$f" "upload/$(basename "$f" _all.deb)_${distro}_all.deb" ;;
+                *.deb) cp "$f" "upload/$(basename "$f" _amd64.deb)_${distro}_amd64.deb" ;;
                 *.rpm) cp "$f" upload/ ;;
               esac
             done
@@ -127,8 +158,9 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           cat > notes.md <<NOTES
           Download the package for your distribution. Each \`.deb\` name includes
-          its distribution, for example \`tcud_${version}_debian-13_all.deb\`.
-          tcud needs \`nv_tcu_demuxer\` from the Jetson Linux BSP: see the
+          its distribution, for example \`tcud_${version}_debian-13_amd64.deb\`.
+          The packages include NVIDIA's \`nv_tcu_demuxer\` under the NVIDIA
+          license: see the
           [README](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/README.md).
           NOTES
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \

@@ -22,7 +22,9 @@ tests/build-packages.sh                 # all distributions
 tests/build-packages.sh debian:13       # one distribution
 ```
 
-For each distribution, in a podman or docker container, the script builds the
+The script first runs `nvidia/fetch.sh` to get `nv_tcu_demuxer`. Set
+`TCUD_BSP_TARBALL` to a BSP tarball that you already have, to skip the
+download. Then, for each distribution, in a podman or docker container, the script builds the
 package, runs lintian or rpmlint, installs the package, checks the installed
 unit with `systemd-analyze verify` and the rule with `udevadm verify` (systemd
 254 and later), and removes the package. The packages go to `out/`.
@@ -30,8 +32,8 @@ unit with `systemd-analyze verify` and the rule with `udevadm verify` (systemd
 ## 3. Fake TOPO
 
 ```
-tests/gadget/vm.sh debian-13 out/debian-13/tcud_1.0.0_all.deb
-tests/gadget/vm.sh fedora-45 out/fedora-45/tcud-1.0.0-1.fc45.noarch.rpm
+tests/gadget/vm.sh debian-13 out/debian-13/tcud_1.1.0_amd64.deb
+tests/gadget/vm.sh fedora-45 out/fedora-45/tcud-1.1.0-1.fc45.x86_64.rpm
 ```
 
 `tests/gadget/run.sh` uses `dummy_hcd` and a USB gadget to make two fake TOPOs
@@ -51,10 +53,10 @@ stock cloud image, so the host stays clean. It needs KVM, `qemu-system-x86_64`,
 `qemu-img`, `xorriso` and `curl`.
 
 By default the test uses the fake demuxer. To run the real one, give its path
-as the third argument:
+as the third argument, for example the copy in `nvidia/`:
 
 ```
-tests/gadget/vm.sh debian-13 <package> /path/to/nv_tcu_demuxer
+tests/gadget/vm.sh debian-13 <package> nvidia/nv_tcu_demuxer
 ```
 
 ## 4. Real hardware

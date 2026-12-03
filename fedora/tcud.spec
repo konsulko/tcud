@@ -1,11 +1,18 @@
+# nv_tcu_demuxer is NVIDIA's binary. The license permits distribution only
+# without modification, so do not strip it or split out its debug info.
+%global debug_package %{nil}
+%global __strip /bin/true
+%global _build_id_links none
+
 Name:           tcud
 Version:        1.0.0
 Release:        1%{?dist}
 Summary:        Stable console paths for NVIDIA Jetson TOPO debug ports
-License:        MIT
+License:        MIT AND LicenseRef-NVIDIA-Driver-License
 URL:            https://github.com/konsulko/tcud
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
-BuildArch:      noarch
+# nv_tcu_demuxer is a static 32-bit x86 binary that runs on x86-64 hosts.
+ExclusiveArch:  x86_64
 
 BuildRequires:  make
 BuildRequires:  systemd-rpm-macros
@@ -19,9 +26,10 @@ nv_tcu_demuxer splits that stream into one pty per console, but the pty
 numbers change from run to run.
 
 This package starts nv_tcu_demuxer for each TOPO that is plugged in and makes
-a symlink for each console under /dev/topo/<serial>/. nv_tcu_demuxer is not
-included; install it from Linux_for_Tegra/tools/demuxer/ in the Jetson Linux
-BSP.
+a symlink for each console under /dev/topo/<serial>/.
+
+The package includes nv_tcu_demuxer from the Jetson Linux BSP, without change,
+under the NVIDIA license. The other files are MIT.
 
 %prep
 %autosetup
@@ -34,6 +42,7 @@ BSP.
     UDEVRULESDIR=%{_udevrulesdir} SYSCONFDIR=%{_sysconfdir}
 
 %check
+(cd nvidia && sha256sum -c SHA256SUMS)
 tests/run-helper-tests.sh
 
 %post
@@ -52,7 +61,7 @@ systemctl daemon-reload >/dev/null 2>&1 || :
 udevadm control --reload-rules >/dev/null 2>&1 || :
 
 %files
-%license LICENSE
+%license LICENSE nvidia/Tegra_Software_License_Agreement-Tegra-Linux.txt
 %doc README.md docs/
 %config(noreplace) %{_sysconfdir}/tcud.conf
 %{_libexecdir}/tcud/

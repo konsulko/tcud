@@ -185,6 +185,22 @@ check "demuxer from PATH runs" '[ -L "$D/ccplex" ]'
 stop
 rm -f "$WORK/bin/nv_tcu_demuxer"
 
+echo "# copy next to the helper wins over PATH"
+reset
+: > "$TCUD_CONF"
+mkdir -p "$WORK/libexec"
+cp "$HELPER" "$WORK/libexec/tcud"
+ln -sf "$FAKE" "$WORK/libexec/nv_tcu_demuxer"
+printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/nv_tcu_demuxer"
+chmod +x "$WORK/bin/nv_tcu_demuxer"
+SAVED_HELPER=$HELPER
+HELPER="$WORK/libexec/tcud"
+start
+check "copy next to the helper runs" '[ -L "$D/ccplex" ]'
+stop
+HELPER=$SAVED_HELPER
+rm -rf "$WORK/libexec" "$WORK/bin/nv_tcu_demuxer"
+
 echo "# no serial: fall back to the tty name"
 reset
 FAKE_SERIAL=""

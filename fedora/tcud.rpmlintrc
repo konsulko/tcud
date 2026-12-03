@@ -1,2 +1,8 @@
 # Technical words (pty, symlink, TOPO, /dev) are not in the dictionary.
 addFilter("spelling-error")
+
+# NVIDIA ships nv_tcu_demuxer as a static, unstripped, non-PIE binary. Its
+# license permits distribution only without modification.
+addFilter(r"(statically-linked-binary|unstripped-binary-or-object|position-independent-executable-suggested|binary-or-shlib-calls-gethostbyname) /usr/libexec/tcud/nv_tcu_demuxer")
+# The NVIDIA license is not in the SPDX list, so it has a LicenseRef- name.
+addFilter(r"invalid-license LicenseRef-NVIDIA-Driver-License")

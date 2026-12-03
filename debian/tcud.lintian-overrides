@@ -1,3 +1,8 @@
 # Stop every instance of the template unit on removal. deb-systemd-invoke
 # works on named units only, and the instances follow the plugged-in TOPOs.
 tcud: maintainer-script-calls-systemctl [prerm:*]
+
+# NVIDIA ships nv_tcu_demuxer as a static, unstripped binary. Its license
+# permits distribution only without modification.
+tcud: statically-linked-binary
+tcud: unstripped-binary-or-object

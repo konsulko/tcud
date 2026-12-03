@@ -9,7 +9,7 @@ its unit (`systemctl restart tcud@ttyACM0.service`).
 |-----|-------|---------|
 | `mode` | `t234`, `t264` or `off` | Default mode for every TOPO on this host. Without this key, the mode is `t234`. |
 | `<serial>` | `t234`, `t264` or `off` | Mode for the TOPO with this USB serial. Overrides `mode`, in any line order. |
-| `demuxer` | path | Path of `nv_tcu_demuxer`. Without this key, tcud looks for it on `PATH`. |
+| `demuxer` | path | Path of `nv_tcu_demuxer`. Without this key, tcud uses the copy in `/usr/libexec/tcud/`, then looks on `PATH`. |
 | `group` | group name | Group that can read and write the consoles. Default `dialout`, the group of the TOPO ttys. |
 
 The modes:

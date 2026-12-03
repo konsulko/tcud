@@ -12,5 +12,14 @@ override_dh_auto_install:
 	$(MAKE) install DESTDIR=$(CURDIR)/debian/tcud \
 		LIBEXECDIR=/usr/libexec
 
+# nv_tcu_demuxer is NVIDIA's binary. The license permits distribution only
+# without modification, so do not strip it or compress its debug info.
+override_dh_strip:
+	dh_strip -Xnv_tcu_demuxer
+
+override_dh_dwz:
+	dh_dwz -Xnv_tcu_demuxer
+
 override_dh_auto_test:
+	cd nvidia && sha256sum -c SHA256SUMS
 	tests/run-helper-tests.sh

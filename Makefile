@@ -15,14 +15,19 @@ all: src/tcud@.service
 src/tcud@.service: src/tcud@.service.in
 	sed -e 's|@LIBEXECDIR@|$(LIBEXECDIR)|g' $< > $@
 
+# NVIDIA's binary and license are not in git. Get them before a package build.
+fetch:
+	nvidia/fetch.sh
+
 install: all
 	install -D -m 0755 src/tcud $(DESTDIR)$(LIBEXECDIR)/tcud/tcud
+	install -D -m 0755 nvidia/nv_tcu_demuxer $(DESTDIR)$(LIBEXECDIR)/tcud/nv_tcu_demuxer
 	install -D -m 0644 src/tcud@.service $(DESTDIR)$(UNITDIR)/tcud@.service
 	install -D -m 0644 src/99-tcud.rules $(DESTDIR)$(UDEVRULESDIR)/99-tcud.rules
 	install -D -m 0644 src/tcud.conf $(DESTDIR)$(SYSCONFDIR)/tcud.conf
 
 check: all
-	shellcheck src/tcud tests/*.sh tests/fake-demuxer tests/gadget/*.sh debian/postinst debian/prerm debian/postrm
+	shellcheck nvidia/fetch.sh src/tcud tests/*.sh tests/fake-demuxer tests/gadget/*.sh debian/postinst debian/prerm debian/postrm
 	tests/run-helper-tests.sh
 
 # Set a new version in both packaging files: make release-prep NEW=1.0.1
@@ -43,4 +48,4 @@ dist:
 clean:
 	rm -f src/tcud@.service $(NAME)-*.tar.gz
 
-.PHONY: all install check release-prep dist clean
+.PHONY: all fetch install check release-prep dist clean

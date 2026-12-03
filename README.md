@@ -25,34 +25,15 @@ The directory name is the USB serial number of the TOPO, so several TOPOs on
 one host each get their own directory. When you unplug the TOPO, the demuxer
 stops and the directory goes away.
 
-tcud is not an NVIDIA product, and it does not include `nv_tcu_demuxer`.
+tcud is not an NVIDIA product. The packages include NVIDIA's
+`nv_tcu_demuxer`, without change, under the NVIDIA license (see
+[License](#license)).
 
 ## Requirements
 
 - An x86-64 Linux host with systemd and udev.
 - IA32 emulation in the kernel: `nv_tcu_demuxer` is a static 32-bit x86
   program. The standard Debian, Ubuntu and Fedora kernels have it.
-- `nv_tcu_demuxer` from the Jetson Linux BSP (see below).
-
-## Install nv_tcu_demuxer
-
-NVIDIA ships `nv_tcu_demuxer` in the Jetson Linux BSP (the "Driver Package"),
-at `Linux_for_Tegra/tools/demuxer/nv_tcu_demuxer`. Download the BSP for your
-Jetson Linux release from the
-[Jetson Linux page](https://developer.nvidia.com/embedded/jetson-linux), for
-example R39.2.0:
-
-```
-wget https://developer.download.nvidia.com/embedded/L4T/r39_Release_v2.0/release/Jetson_Linux_R39.2.0_aarch64.tbz2
-tar -xjf Jetson_Linux_R39.2.0_aarch64.tbz2 Linux_for_Tegra/tools/demuxer/nv_tcu_demuxer
-sudo install -m 0755 Linux_for_Tegra/tools/demuxer/nv_tcu_demuxer /usr/local/bin/
-```
-
-The archive is large (about 1.2 GB). The `aarch64` in its name is the Jetson
-architecture; `nv_tcu_demuxer` itself runs on the x86-64 host. If you already
-have a `Linux_for_Tegra` tree for flashing, the file is there.
-
-To keep it somewhere else, set `demuxer=` in `/etc/tcud.conf`.
 
 ## Install tcud
 
@@ -61,21 +42,25 @@ Download the package for your distribution from the
 
 | Distribution | File |
 |---|---|
-| Debian 12 | `tcud_1.0.0_debian-12_all.deb` |
-| Debian 13 | `tcud_1.0.0_debian-13_all.deb` |
-| Ubuntu 22.04 | `tcud_1.0.0_ubuntu-22.04_all.deb` |
-| Ubuntu 24.04 | `tcud_1.0.0_ubuntu-24.04_all.deb` |
-| Ubuntu 26.04 | `tcud_1.0.0_ubuntu-26.04_all.deb` |
-| Fedora 44 | `tcud-1.0.0-1.fc44.noarch.rpm` |
-| Fedora 45 | `tcud-1.0.0-1.fc45.noarch.rpm` |
+| Debian 12 | `tcud_1.1.0_debian-12_amd64.deb` |
+| Debian 13 | `tcud_1.1.0_debian-13_amd64.deb` |
+| Ubuntu 22.04 | `tcud_1.1.0_ubuntu-22.04_amd64.deb` |
+| Ubuntu 24.04 | `tcud_1.1.0_ubuntu-24.04_amd64.deb` |
+| Ubuntu 26.04 | `tcud_1.1.0_ubuntu-26.04_amd64.deb` |
+| Fedora 44 | `tcud-1.1.0-1.fc44.x86_64.rpm` |
+| Fedora 45 | `tcud-1.1.0-1.fc45.x86_64.rpm` |
 
 The packages differ only in the udev and systemd paths of each distribution.
 Install the file:
 
 ```
-sudo apt install ./tcud_1.0.0_debian-13_all.deb      # Debian, Ubuntu
-sudo dnf install ./tcud-1.0.0-1.fc45.noarch.rpm      # Fedora
+sudo apt install ./tcud_1.1.0_debian-13_amd64.deb    # Debian, Ubuntu
+sudo dnf install ./tcud-1.1.0-1.fc45.x86_64.rpm      # Fedora
 ```
+
+The package installs `nv_tcu_demuxer` in `/usr/libexec/tcud/`. To use a
+different copy, for example from a newer Jetson Linux BSP, set `demuxer=` in
+`/etc/tcud.conf`.
 
 The package starts tcud for each TOPO that is already plugged in. For a TOPO
 that you plug in later, it starts automatically.
@@ -144,14 +129,15 @@ sudo apt purge tcud      # Debian, Ubuntu
 sudo dnf remove tcud     # Fedora
 ```
 
-Removal stops the running instances. It does not remove `nv_tcu_demuxer`.
+Removal stops the running instances.
 
 ## Build and test
 
 ```
 make check                  # helper tests and shellcheck, no root and no hardware
-tests/build-packages.sh     # build and test the packages in containers (podman)
-tests/gadget/vm.sh debian-13 out/debian-13/tcud_1.0.0_all.deb
+tests/build-packages.sh     # get nv_tcu_demuxer, then build and test the
+                            # packages in containers (podman)
+tests/gadget/vm.sh debian-13 out/debian-13/tcud_1.1.0_amd64.deb
                             # udev and systemd test with fake TOPOs in a VM
 ```
 
@@ -159,6 +145,12 @@ See [docs/testing.md](docs/testing.md) and [docs/releasing.md](docs/releasing.md
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Konsulko Group.
+tcud is MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Konsulko Group.
+
+The packages also include `nv_tcu_demuxer` from the Jetson Linux R39.2.1 BSP,
+without change, and its license, `Tegra_Software_License_Agreement-Tegra-Linux.txt`.
+That license, not MIT, applies to `nv_tcu_demuxer`, so the packages are
+non-free. The two files are not in git: the build gets them from the BSP (see
+[nvidia/README.md](nvidia/README.md)).
 
 Author: Matt Porter <mporter@konsulko.com>
