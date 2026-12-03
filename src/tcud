@@ -1,0 +1,249 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Konsulko Group
+#
+# tcud: run nv_tcu_demuxer for one NVIDIA TOPO and publish a stable symlink
+# for each console under /dev/topo/<serial>/.
+#
+# tcud@.service starts this helper with the tty of the TOPO TCU interface, for
+# example /dev/ttyACM0. The helper reads the config, runs
+# nv_tcu_demuxer with the configured -m flag, makes the symlinks from the pty
+# map that the demuxer prints, and reports ready to systemd. It removes the
+# symlinks when it stops.
+set -e
+
+# The environment can move these paths. The test suite uses this.
+CONF=${TCUD_CONF:-/etc/tcud.conf}
+LINKROOT=${TCUD_LINKROOT:-/dev/topo}
+DEV="$1"
+
+if [ -z "$DEV" ]; then
+    echo "tcud: missing device argument" >&2
+    exit 1
+fi
+
+TTY=$(basename "$DEV")
+case "$TTY" in
+    ""|.|..|*/*)
+        echo "tcud: '$DEV' does not name a tty" >&2
+        exit 1
+        ;;
+esac
+
+# Name each TOPO by its USB serial number, for example TOPOA735A12B. The serial
+# stays with the TOPO across ports, replugs and hosts, so several TOPOs on one
+# host get separate directories. ttyACMn follows probe order, so it is only the
+# fallback for a TOPO that reports no serial.
+SERIAL=$(udevadm info -q property --property=ID_SERIAL_SHORT --value -n "$DEV" \
+         2>/dev/null) || SERIAL=""
+case "$SERIAL" in
+    *[!A-Za-z0-9_.-]*|.|..)
+        echo "tcud: serial '$SERIAL' of $DEV is not a usable name" >&2
+        SERIAL=""
+        ;;
+esac
+KEY=${SERIAL:-$TTY}
+
+# The SoC family comes from the config. An Orin TOPO and a Thor TOPO have the
+# same USB descriptors and the same TOPO device info, so nothing identifies the
+# board reliably. The mode is t234 unless the config changes it: "mode=" sets
+# the default for every TOPO on the host, and a "<serial>=" line sets the mode
+# of one TOPO and overrides "mode=", so one host can drive both families.
+# "demuxer=" gives the path of nv_tcu_demuxer when it is not on PATH.
+# "group=" gives the group that can open the consoles (default dialout).
+#
+# Parse the file rather than source it: the keys are serial numbers, and a
+# config file has no reason to run code as root.
+mode=t234
+from="built-in default"
+DEMUXER=""
+GROUP=dialout
+if [ -r "$CONF" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+        line=${line%%#*}
+        line=$(printf '%s' "$line" | tr -d ' \t\r')
+        case "$line" in
+            demuxer=*)
+                DEMUXER=${line#demuxer=}
+                ;;
+            group=*)
+                GROUP=${line#group=}
+                ;;
+            mode=*)
+                if [ "$from" != "${SERIAL}= line" ]; then
+                    mode=${line#mode=}
+                    from="mode= line"
+                fi
+                ;;
+            ?*=*)
+                if [ -n "$SERIAL" ] && [ "${line%%=*}" = "$SERIAL" ]; then
+                    mode=${line#*=}
+                    from="${SERIAL}= line"
+                fi
+                ;;
+        esac
+    done < "$CONF"
+fi
+mode=$(printf '%s' "$mode" | tr '[:upper:]' '[:lower:]')
+
+# A Type=notify unit that exits before it reports ready counts as a failed
+# start, and the unit restarts. Report ready before each clean exit.
+done_clean() {
+    systemd-notify --ready --status="$1" || true
+    exit 0
+}
+
+case "$mode" in
+    off)
+        echo "tcud: mode=off for ${KEY} ($from); not starting on $DEV" >&2
+        done_clean "mode=off for ${KEY}"
+        ;;
+    t234) family=T234 ;;
+    t264) family=T264 ;;
+    *)
+        echo "tcud: unknown mode '$mode' for ${KEY} ($from in $CONF; valid: t234, t264, off)" >&2
+        exit 1
+        ;;
+esac
+echo "tcud: ${KEY} on $DEV: mode=$mode ($from)"
+
+# NVIDIA ships nv_tcu_demuxer in the Jetson Linux BSP, at
+# Linux_for_Tegra/tools/demuxer/. This package does not include it. Exit 0 when it is missing: the unit
+# restarts on failure, so a failure here would restart for ever.
+if [ -z "$DEMUXER" ]; then
+    DEMUXER=$(command -v nv_tcu_demuxer 2>/dev/null) || DEMUXER=""
+fi
+if [ -z "$DEMUXER" ] || [ ! -x "$DEMUXER" ]; then
+    echo "tcud: nv_tcu_demuxer is not installed${DEMUXER:+ at $DEMUXER}" >&2
+    echo "tcud: install it from Linux_for_Tegra/tools/demuxer/ in the Jetson Linux BSP, or set demuxer= in $CONF" >&2
+    done_clean "nv_tcu_demuxer is not installed"
+fi
+
+# nv_tcu_demuxer gives each console a pty and prints the map on stdout as
+# "<pts-path><TAB><LABEL>", for example "/dev/pts/14" then "CCPLEX: 0". Pty
+# numbers follow allocation order, so they are not stable. Publish a symlink
+# per console under /dev/topo/<serial>/, from the map the daemon reports.
+# Labels become lower case with other characters folded to "-", so "CCPLEX: 0"
+# gives ccplex-0. Index 0 also gets an alias without the index, so the
+# single-guest console is .../ccplex on T234 and T264 alike.
+LINKDIR="${LINKROOT}/${KEY}"
+
+# The symlinks name ptys this daemon owns, so they mean nothing once it exits.
+# Kill it here: a pipeline would put it in a subshell with no pid to signal, and
+# an orphan keeps its UUCP lock under /var/lock, so the next start fails with
+# "possibly locked by other uart_muxer instance". Hence a background job behind
+# a fifo.
+DPID=""
+FIFO=""
+cleanup() {
+    # On an unplug, systemd sends SIGTERM while this runs. Finish the cleanup
+    # first: the INT/TERM trap would exit here and leave the links behind.
+    trap '' INT TERM
+    if [ -n "$DPID" ]; then
+        # nv_tcu_demuxer removes its UUCP lock only on SIGINT. SIGTERM and
+        # SIGHUP leave the lock, and the next start has to remove it. If the
+        # demuxer ignores SIGINT, send SIGTERM after 0.5 s. Wait for it to
+        # exit: if this shell exits first, systemd kills it with SIGKILL.
+        kill -s INT "$DPID" 2>/dev/null || true
+        n=0
+        while [ "$n" -lt 30 ] && kill -0 "$DPID" 2>/dev/null; do
+            if [ "$n" -eq 5 ]; then
+                kill -s TERM "$DPID" 2>/dev/null || true
+            fi
+            sleep 0.1
+            n=$((n + 1))
+        done
+    fi
+    if [ -n "$FIFO" ]; then
+        rm -f "$FIFO"
+    fi
+    rm -rf "$LINKDIR"
+    # rmdir refuses a directory that still has entries, so a second TOPO still
+    # running keeps the parent.
+    rmdir "$LINKROOT" 2>/dev/null || true
+}
+trap cleanup EXIT
+# A stop is not a failure. Without this the daemon's 143 propagates and systemd
+# marks the unit failed on an ordinary stop.
+trap 'exit 0' INT TERM
+
+rm -rf "$LINKDIR"
+mkdir -p "$LINKDIR"
+
+# Keep the fifo on the unit's RuntimeDirectory, not in /tmp.
+RUNDIR="${RUNTIME_DIRECTORY:-/run/tcud/${TTY}}"
+mkdir -p "$RUNDIR"
+FIFO="${RUNDIR}/map.fifo"
+rm -f "$FIFO"
+mkfifo -m 600 "$FIFO"
+"$DEMUXER" -m "$family" -d "$DEV" > "$FIFO" 2>&1 &
+DPID=$!
+
+# Hold the tab in a variable: a literal tab is invisible in the source, and a
+# reformat to spaces would stop every line splitting, silently.
+TAB=$(printf '\t')
+
+# Relaying the output keeps this helper in the foreground. Reading the fifo on
+# fd 3 keeps the loop in this shell, so cleanup can still see DPID.
+ready=""
+exec 3<"$FIFO"
+while IFS= read -r line <&3; do
+    printf '%s\n' "$line"
+    case "$line" in
+        /dev/pts/*)
+            pts=${line%%"$TAB"*}
+            label=${line#*"$TAB"}
+            if [ "$pts" = "$label" ]; then
+                echo "tcud: cannot split map line: $line" >&2
+                continue
+            fi
+            slug=$(printf '%s' "$label" \
+                   | tr '[:upper:]' '[:lower:]' \
+                   | sed -e 's/[^a-z0-9][^a-z0-9]*/-/g' -e 's/^-//' -e 's/-$//')
+            [ -n "$slug" ] || continue
+            # The demuxer runs as root, so its ptys are root-only (0600). Give
+            # them the access of the TOPO ttys: the group can read and write.
+            if [ -c "$pts" ] && [ -n "$GROUP" ]; then
+                if ! chgrp "$GROUP" "$pts" || ! chmod 0660 "$pts"; then
+                    echo "tcud: cannot give group $GROUP access to $pts" >&2
+                fi
+            fi
+            ln -sfn "$pts" "${LINKDIR}/${slug}"
+            echo "tcud: ${LINKDIR}/${slug} -> ${pts}"
+            case "$slug" in
+                *-0) ln -sfn "$pts" "${LINKDIR}/${slug%-0}"
+                     echo "tcud: ${LINKDIR}/${slug%-0} -> ${pts}" ;;
+            esac
+            # Type=notify: the unit is started once the Linux console has a
+            # link, so a unit ordered after it finds the path in place.
+            if [ -z "$ready" ] && [ -L "${LINKDIR}/ccplex" ]; then
+                systemd-notify --ready --status="consoles in ${LINKDIR}" || true
+                ready=1
+            fi
+            ;;
+    esac
+done
+exec 3<&-
+
+# Not a bare "wait": under set -e a non-zero return would exit the shell here,
+# losing the reason exactly when the journal needs it.
+rc=0
+wait "$DPID" || rc=$?
+DPID=""
+echo "tcud: exited with status ${rc} on ${DEV}" >&2
+
+# On an unplug the demuxer sees a hangup and exits with an error, often before
+# systemd stops the unit. That is not a failure: the TOPO is gone. Wait a
+# moment for udev to remove the tty, and exit 0 if it goes.
+if [ "$rc" -ne 0 ]; then
+    i=0
+    while [ "$i" -lt 10 ] && [ -e "$DEV" ]; do
+        sleep 0.1
+        i=$((i + 1))
+    done
+    if [ ! -e "$DEV" ]; then
+        echo "tcud: $DEV is gone; the TOPO was unplugged" >&2
+        rc=0
+    fi
+fi
+exit "$rc"

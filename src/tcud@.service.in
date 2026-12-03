@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Konsulko Group
+#
+# One instance per TOPO. 99-tcud.rules starts it when the TOPO TCU
+# tty appears, and it stops when the tty goes away. Do not enable it.
+[Unit]
+Description=NVIDIA TCU console demuxer for TOPO on /dev/%i
+Documentation=https://github.com/konsulko/tcud
+BindsTo=dev-%i.device
+After=dev-%i.device
+StopWhenUnneeded=yes
+# Never give up while the TOPO is present. RestartSteps backs off.
+StartLimitIntervalSec=0
+
+[Service]
+# The helper reports ready once /dev/topo/<serial>/ccplex exists. It sends the
+# message from a child process, systemd-notify, hence NotifyAccess=all.
+Type=notify
+NotifyAccess=all
+TimeoutStartSec=30
+RuntimeDirectory=tcud/%i
+RuntimeDirectoryMode=0700
+ExecStart=@LIBEXECDIR@/tcud/tcud /dev/%i
+# Send SIGTERM to the helper only. The helper stops nv_tcu_demuxer with
+# SIGINT, the only signal on which it removes its lock file.
+KillMode=mixed
+Restart=on-failure
+RestartSec=2
+# systemd 254 and later. Older versions ignore these and keep RestartSec.
+RestartSteps=5
+RestartMaxDelaySec=60
+PrivateTmp=yes
+ProtectHome=read-only
+NoNewPrivileges=yes

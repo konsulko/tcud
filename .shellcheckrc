@@ -1,0 +1,5 @@
+# The test checks are single-quoted strings that eval expands later, so they
+# name variables that shellcheck thinks are unused.
+disable=SC2016,SC2034
+# Functions called only from a trap (SC2317 before shellcheck 0.10).
+disable=SC2317,SC2329

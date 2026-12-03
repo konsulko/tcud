@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Konsulko Group
+#
+# Start tcud@<tty>.service for the TCU console interface (01) of each
+# NVIDIA TOPO (0955:7045). Match every action except remove: a "change" event
+# that does not set SYSTEMD_WANTS drops the dependency, and StopWhenUnneeded
+# then stops the demuxer.
+ACTION!="remove", SUBSYSTEM=="tty", SUBSYSTEMS=="usb", \
+    ATTRS{idVendor}=="0955", ATTRS{idProduct}=="7045", \
+    ENV{ID_USB_INTERFACE_NUM}=="01", \
+    TAG+="systemd", ENV{SYSTEMD_WANTS}+="tcud@%k.service"

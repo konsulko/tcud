@@ -1,0 +1,9 @@
+debian/*.debhelper.log
+src/tcud@.service
+*.tar.gz
+debian/.debhelper/
+debian/tcud/
+debian/files
+debian/*.substvars
+debian/debhelper-build-stamp
+out/
