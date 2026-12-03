@@ -1,0 +1,2 @@
+# Technical words (pty, symlink, TOPO, /dev) are not in the dictionary.
+addFilter("spelling-error")

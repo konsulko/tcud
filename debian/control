@@ -1,0 +1,22 @@
+Source: tcud
+Section: admin
+Priority: optional
+Maintainer: Matt Porter <mporter@konsulko.com>
+Build-Depends: debhelper-compat (= 13), pkg-config, systemd-dev | systemd, systemd-dev | udev
+Standards-Version: 4.6.2
+Homepage: https://github.com/konsulko/tcud
+Rules-Requires-Root: no
+
+Package: tcud
+Architecture: all
+Depends: ${misc:Depends}, systemd, udev
+Description: stable console paths for NVIDIA Jetson TOPO debug ports
+ The TOPO (Tegra On-Platform Operator) on the Jetson AGX Orin and AGX Thor
+ developer kits sends all the SoC consoles on one USB serial port. NVIDIA's
+ nv_tcu_demuxer splits that stream into one pty per console, but the pty
+ numbers change from run to run.
+ .
+ This package starts nv_tcu_demuxer for each TOPO that is plugged in and
+ makes a symlink for each console under /dev/topo/<serial>/, for example
+ /dev/topo/TOPOFC76E13B/ccplex. nv_tcu_demuxer is not included; install it
+ from Linux_for_Tegra/tools/demuxer/ in the Jetson Linux BSP.

@@ -1,0 +1,16 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Konsulko Group
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	$(MAKE) LIBEXECDIR=/usr/libexec
+
+override_dh_auto_install:
+	$(MAKE) install DESTDIR=$(CURDIR)/debian/tcud \
+		LIBEXECDIR=/usr/libexec
+
+override_dh_auto_test:
+	tests/run-helper-tests.sh
