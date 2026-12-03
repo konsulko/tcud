@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Konsulko Group
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  # Weekly, so a change in a distribution image shows up here first.
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        run: >-
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt
+          koalaman/shellcheck:v0.11.0
+          src/tcud tests/*.sh tests/fake-demuxer tests/gadget/*.sh debian/postinst debian/prerm debian/postrm
+      - name: Helper tests
+        run: tests/run-helper-tests.sh
+      - name: Versions match
+        run: |
+          spec=$(sed -n 's/^Version:[[:space:]]*//p' fedora/tcud.spec)
+          deb=$(sed -n '1s/.*(\(.*\)).*/\1/p' debian/changelog)
+          echo "spec $spec, debian $deb"
+          test "$spec" = "$deb"
+          case "$GITHUB_REF" in
+            refs/tags/v*) test "${GITHUB_REF#refs/tags/v}" = "$spec" ;;
+          esac
+
+  package:
+    needs: lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12', 'debian:13', 'ubuntu:22.04', 'ubuntu:24.04', 'ubuntu:26.04', 'fedora:44', 'fedora:45']
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, lint, install and remove
+        run: SRC="$GITHUB_WORKSPACE" OUT="$RUNNER_TEMP/out" sh tests/container-build.sh
+      - name: Artifact name
+        id: name
+        run: echo "name=$(echo '${{ matrix.image }}' | tr ':/' '--')" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages-${{ steps.name.outputs.name }}
+          path: ${{ runner.temp }}/out/*
+
+  gadget:
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: debian-13
+            artifact: packages-debian-13
+            pattern: '*.deb'
+          - distro: fedora-45
+            artifact: packages-fedora-45
+            pattern: '*.noarch.rpm'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.artifact }}
+          path: pkg
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install QEMU
+        run: sudo apt-get update -q && sudo apt-get install -q -y qemu-system-x86 qemu-utils xorriso
+      - name: Fake TOPO test in a VM
+        run: tests/gadget/vm.sh ${{ matrix.distro }} pkg/${{ matrix.pattern }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gadget-log-${{ matrix.distro }}
+          path: out/gadget-*.log
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [package, gadget]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: packages-*
+          path: dist
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Each distribution gets its own package: the udev and systemd paths
+          # differ. Put the distribution in each file name.
+          mkdir upload
+          for dir in dist/packages-*; do
+            distro=${dir#dist/packages-}
+            for f in "$dir"/*; do
+              case "$f" in
+                *.deb) cp "$f" "upload/$(basename "$f" _all.deb)_${distro}_all.deb" ;;
+                *.rpm) cp "$f" upload/ ;;
+              esac
+            done
+          done
+          ls -l upload
+          version=${GITHUB_REF_NAME#v}
+          cat > notes.md <<NOTES
+          Download the package for your distribution. Each \`.deb\` name includes
+          its distribution, for example \`tcud_${version}_debian-13_all.deb\`.
+          tcud needs \`nv_tcu_demuxer\` from the Jetson Linux BSP: see the
+          [README](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/README.md).
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --title "tcud $version" --notes-file notes.md --generate-notes upload/*
