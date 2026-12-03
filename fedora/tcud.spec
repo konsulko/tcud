@@ -5,7 +5,7 @@
 %global _build_id_links none
 
 Name:           tcud
-Version:        1.0.0
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        Stable console paths for NVIDIA Jetson TOPO debug ports
 License:        MIT AND LicenseRef-NVIDIA-Driver-License
@@ -69,5 +69,11 @@ udevadm control --reload-rules >/dev/null 2>&1 || :
 %{_udevrulesdir}/99-tcud.rules
 
 %changelog
+* Thu Dec 03 2026 Matt Porter <mporter@konsulko.com> - 1.1.0-1
+- Include nv_tcu_demuxer from the Jetson Linux R39.2.1 BSP, without change,
+  under the NVIDIA license. The package is now x86_64 only.
+- Use the included nv_tcu_demuxer unless demuxer= is set in /etc/tcud.conf.
+  A copy on PATH is used only when the included one is missing.
+
 * Wed Dec 02 2026 Matt Porter <mporter@konsulko.com> - 1.0.0-1
 - First release.
