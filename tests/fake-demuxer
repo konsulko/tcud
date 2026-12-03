@@ -1,0 +1,18 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Konsulko Group
+# Stand-in for nv_tcu_demuxer: records its arguments, prints a pty map in the
+# format of the real daemon and then runs until it is killed.
+# FAKE_DEMUXER_EXIT=<n> makes it exit with status n after the map.
+# Write the pid before the map, so it is there once the helper reports ready.
+printf '%s\n' "$$" > "${FAKE_DEMUXER_PID:-/dev/null}"
+printf '%s\n' "$*" > "${FAKE_DEMUXER_ARGS:-/dev/null}"
+printf '/dev/pts/0\tRCE\n'
+printf '/dev/pts/6\tBPMP\n'
+printf '/dev/pts/16\tCCPLEX: 0\n'
+printf '/dev/pts/17\tTZ: 0\n'
+printf '/dev/pts/18\tRAW\n'
+if [ -n "$FAKE_DEMUXER_EXIT" ]; then
+    exit "$FAKE_DEMUXER_EXIT"
+fi
+exec sleep 2147483647
