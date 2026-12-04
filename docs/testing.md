@@ -65,8 +65,8 @@ Plug a TOPO into a host with the package and `nv_tcu_demuxer` installed, and
 check:
 
 ```
-ls -l /dev/topo/*/
-picocom -b 115200 /dev/topo/<serial>/ccplex
+ls -l /dev/topo/by-id/*/
+picocom -b 115200 /dev/topo/by-id/<serial>/ccplex
 ```
 
 Plug in two TOPOs at the same time to check that each gets its own

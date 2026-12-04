@@ -88,7 +88,7 @@ run() {
     RC=$?
 }
 
-D="$WORK/topo/TOPOFC76E13B"
+D="$WORK/topo/by-id/TOPOFC76E13B"
 
 echo "# default mode and symlink tree"
 reset
@@ -205,22 +205,22 @@ echo "# no serial: fall back to the tty name"
 reset
 FAKE_SERIAL=""
 start
-check "tty name directory" '[ -L "$WORK/topo/ttyACM0/ccplex" ]'
+check "tty name directory" '[ -L "$WORK/topo/by-id/ttyACM0/ccplex" ]'
 stop
 
 echo "# unusable serial: fall back to the tty name"
 reset
 FAKE_SERIAL="../../etc"
 start
-check "no path escape" '[ -L "$WORK/topo/ttyACM0/ccplex" ]'
+check "no path escape" '[ -L "$WORK/topo/by-id/ttyACM0/ccplex" ]'
 stop
 
 echo "# two TOPOs share the link root"
 reset
-mkdir -p "$WORK/topo/TOPOFF7BD901"
+mkdir -p "$WORK/topo/by-id/TOPOFF7BD901"
 start
 stop
-check "other TOPO directory stays" '[ -d "$WORK/topo/TOPOFF7BD901" ]'
+check "other TOPO directory stays" '[ -d "$WORK/topo/by-id/TOPOFF7BD901" ]'
 check "own directory goes" '[ ! -e "$D" ]'
 
 echo "# demuxer failure"

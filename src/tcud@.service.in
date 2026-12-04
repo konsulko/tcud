@@ -13,7 +13,7 @@ StopWhenUnneeded=yes
 StartLimitIntervalSec=0
 
 [Service]
-# The helper reports ready once /dev/topo/<serial>/ccplex exists. It sends the
+# The helper reports ready once /dev/topo/by-id/<serial>/ccplex exists. It sends the
 # message from a child process, systemd-notify, hence NotifyAccess=all.
 Type=notify
 NotifyAccess=all

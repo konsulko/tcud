@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Konsulko Group
 #
 # tcud: run nv_tcu_demuxer for one NVIDIA TOPO and publish a stable symlink
-# for each console under /dev/topo/<serial>/.
+# for each console under /dev/topo/by-id/<serial>/.
 #
 # tcud@.service starts this helper with the tty of the TOPO TCU interface, for
 # example /dev/ttyACM0. The helper reads the config, runs
@@ -127,11 +127,11 @@ fi
 # nv_tcu_demuxer gives each console a pty and prints the map on stdout as
 # "<pts-path><TAB><LABEL>", for example "/dev/pts/14" then "CCPLEX: 0". Pty
 # numbers follow allocation order, so they are not stable. Publish a symlink
-# per console under /dev/topo/<serial>/, from the map the daemon reports.
+# per console under /dev/topo/by-id/<serial>/, from the map the daemon reports.
 # Labels become lower case with other characters folded to "-", so "CCPLEX: 0"
 # gives ccplex-0. Index 0 also gets an alias without the index, so the
 # single-guest console is .../ccplex on T234 and T264 alike.
-LINKDIR="${LINKROOT}/${KEY}"
+LINKDIR="${LINKROOT}/by-id/${KEY}"
 
 # The symlinks name ptys this daemon owns, so they mean nothing once it exits.
 # Kill it here: a pipeline would put it in a subshell with no pid to signal, and
@@ -164,8 +164,8 @@ cleanup() {
     fi
     rm -rf "$LINKDIR"
     # rmdir refuses a directory that still has entries, so a second TOPO still
-    # running keeps the parent.
-    rmdir "$LINKROOT" 2>/dev/null || true
+    # running keeps the parents.
+    rmdir "${LINKROOT}/by-id" "$LINKROOT" 2>/dev/null || true
 }
 trap cleanup EXIT
 # A stop is not a failure. Without this the daemon's 143 propagates and systemd

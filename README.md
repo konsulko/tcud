@@ -20,9 +20,9 @@ systemd starts `nv_tcu_demuxer` for it, and tcud makes a symlink for each
 console:
 
 ```
-/dev/topo/TOPOFC76E13B/ccplex -> /dev/pts/11
-/dev/topo/TOPOFC76E13B/bpmp   -> /dev/pts/7
-/dev/topo/TOPOFC76E13B/tz     -> /dev/pts/10
+/dev/topo/by-id/TOPOFC76E13B/ccplex -> /dev/pts/11
+/dev/topo/by-id/TOPOFC76E13B/bpmp   -> /dev/pts/7
+/dev/topo/by-id/TOPOFC76E13B/tz     -> /dev/pts/10
 ...
 ```
 
@@ -102,14 +102,14 @@ sudo usermod -aG dialout "$USER"
 Point your serial tool at the link:
 
 ```
-picocom -b 115200 /dev/topo/TOPOFC76E13B/ccplex
+picocom -b 115200 /dev/topo/by-id/TOPOFC76E13B/ccplex
 ```
 
 In a labgrid environment, use the link as a raw serial port:
 
 ```yaml
 RawSerialPort:
-  port: /dev/topo/TOPOFC76E13B/ccplex
+  port: /dev/topo/by-id/TOPOFC76E13B/ccplex
   speed: 115200
 ```
 
@@ -118,7 +118,7 @@ RawSerialPort:
 ```
 systemctl list-units 'tcud@*'
 journalctl -u 'tcud@*' -b
-ls -l /dev/topo/*/
+ls -l /dev/topo/by-id/*/
 ```
 
 The journal shows the serial, the mode and each link. If something is wrong,

@@ -17,8 +17,8 @@ Description: stable console paths for NVIDIA Jetson TOPO debug ports
  numbers change from run to run.
  .
  This package starts nv_tcu_demuxer for each TOPO that is plugged in and
- makes a symlink for each console under /dev/topo/<serial>/, for example
- /dev/topo/TOPOFC76E13B/ccplex.
+ makes a symlink for each console under /dev/topo/by-id/<serial>/, for example
+ /dev/topo/by-id/TOPOFC76E13B/ccplex.
  .
  The package includes nv_tcu_demuxer from the Jetson Linux BSP, without
  change, under the NVIDIA license. The other files are MIT.

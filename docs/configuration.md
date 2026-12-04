@@ -38,8 +38,8 @@ tcud: TOPOFC76E13B on /dev/ttyACM0: mode=t234 (built-in default)
 tcud makes one link for each line of the map that `nv_tcu_demuxer`
 prints. It changes the label to lower case, and changes other characters to
 `-`. Thus `CCPLEX: 0` gives `ccplex-0`. A label that ends in index 0 also gets
-a link without the index, so `/dev/topo/<serial>/ccplex` is the Linux console
+a link without the index, so `/dev/topo/by-id/<serial>/ccplex` is the Linux console
 on both T234 and T264.
 
 A TOPO that reports no USB serial gets a directory with the tty name, for
-example `/dev/topo/ttyACM0/`.
+example `/dev/topo/by-id/ttyACM0/`.

@@ -52,7 +52,7 @@ i=1
 while [ "$i" -le "$COUNT" ]; do
     since=$(date '+%Y-%m-%d %H:%M:%S')
     plug topo-s 0
-    if ! wait_for 10 'T=$(tcu_tty $S)' || ! wait_for 15 '[ -L /dev/topo/$S/ccplex ]'; then
+    if ! wait_for 10 'T=$(tcu_tty $S)' || ! wait_for 15 '[ -L /dev/topo/by-id/$S/ccplex ]'; then
         echo "run $i: no links after plug"
         fails=$((fails + 1))
         unplug topo-s
@@ -65,13 +65,13 @@ while [ "$i" -le "$COUNT" ]; do
     wait_for 15 '[ "$(unit_state $T)" != active ] && [ "$(unit_state $T)" != deactivating ]'
     state=$(unit_state "$T")
     result=$(systemctl show -P Result "tcud@$T.service")
-    if [ "$state" != inactive ] || [ -e "/dev/topo/$S" ]; then
+    if [ "$state" != inactive ] || [ -e "/dev/topo/by-id/$S" ]; then
         fails=$((fails + 1))
-        echo "FAIL run $i: state=$state result=$result links=$(find "/dev/topo/$S" -mindepth 1 2>/dev/null | wc -l)"
+        echo "FAIL run $i: state=$state result=$result links=$(find "/dev/topo/by-id/$S" -mindepth 1 2>/dev/null | wc -l)"
         journalctl --no-pager -u "tcud@$T.service" --since "$since" \
             | grep -v -e ' -> ' -e 'ln -sfn' -e "^.*printf '%s\\\\n' /dev/pts" | tail -n 40
         systemctl reset-failed "tcud@$T.service" 2>/dev/null
-        rm -rf "/dev/topo/$S"
+        rm -rf "/dev/topo/by-id/$S"
     else
         echo "ok   run $i: $result"
     fi
