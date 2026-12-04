@@ -1,3 +1,11 @@
+tcud (1.2.0) unstable; urgency=medium
+
+  * Move the console links to /dev/topo/by-id/<serial>/.
+  * Explain the nv_tcu_demuxer default (T234) in the README and
+    docs/configuration.md, and link the NVIDIA documentation.
+
+ -- Matt Porter <mporter@konsulko.com>  Fri, 04 Dec 2026 08:39:38 -0500
+
 tcud (1.1.0) unstable; urgency=medium
 
   * Include nv_tcu_demuxer from the Jetson Linux R39.2.1 BSP, without

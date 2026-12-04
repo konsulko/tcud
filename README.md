@@ -47,20 +47,20 @@ Download the package for your distribution from the
 
 | Distribution | File |
 |---|---|
-| Debian 12 | `tcud_1.1.0_debian-12_amd64.deb` |
-| Debian 13 | `tcud_1.1.0_debian-13_amd64.deb` |
-| Ubuntu 22.04 | `tcud_1.1.0_ubuntu-22.04_amd64.deb` |
-| Ubuntu 24.04 | `tcud_1.1.0_ubuntu-24.04_amd64.deb` |
-| Ubuntu 26.04 | `tcud_1.1.0_ubuntu-26.04_amd64.deb` |
-| Fedora 44 | `tcud-1.1.0-1.fc44.x86_64.rpm` |
-| Fedora 45 | `tcud-1.1.0-1.fc45.x86_64.rpm` |
+| Debian 12 | `tcud_1.2.0_debian-12_amd64.deb` |
+| Debian 13 | `tcud_1.2.0_debian-13_amd64.deb` |
+| Ubuntu 22.04 | `tcud_1.2.0_ubuntu-22.04_amd64.deb` |
+| Ubuntu 24.04 | `tcud_1.2.0_ubuntu-24.04_amd64.deb` |
+| Ubuntu 26.04 | `tcud_1.2.0_ubuntu-26.04_amd64.deb` |
+| Fedora 44 | `tcud-1.2.0-1.fc44.x86_64.rpm` |
+| Fedora 45 | `tcud-1.2.0-1.fc45.x86_64.rpm` |
 
 The packages differ only in the udev and systemd paths of each distribution.
 Install the file:
 
 ```
-sudo apt install ./tcud_1.1.0_debian-13_amd64.deb    # Debian, Ubuntu
-sudo dnf install ./tcud-1.1.0-1.fc45.x86_64.rpm      # Fedora
+sudo apt install ./tcud_1.2.0_debian-13_amd64.deb    # Debian, Ubuntu
+sudo dnf install ./tcud-1.2.0-1.fc45.x86_64.rpm      # Fedora
 ```
 
 The package installs `nv_tcu_demuxer` in `/usr/libexec/tcud/`. To use a
@@ -141,7 +141,7 @@ Removal stops the running instances.
 make check                  # helper tests and shellcheck, no root and no hardware
 tests/build-packages.sh     # get nv_tcu_demuxer, then build and test the
                             # packages in containers (podman)
-tests/gadget/vm.sh debian-13 out/debian-13/tcud_1.1.0_amd64.deb
+tests/gadget/vm.sh debian-13 out/debian-13/tcud_1.2.0_amd64.deb
                             # udev and systemd test with fake TOPOs in a VM
 ```
 
