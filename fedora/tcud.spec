@@ -5,7 +5,7 @@
 %global _build_id_links none
 
 Name:           tcud
-Version:        1.2.0
+Version:        1.2.1
 Release:        1%{?dist}
 Summary:        Stable console paths for NVIDIA Jetson TOPO debug ports
 License:        MIT AND LicenseRef-NVIDIA-Driver-License
@@ -69,6 +69,10 @@ udevadm control --reload-rules >/dev/null 2>&1 || :
 %{_udevrulesdir}/99-tcud.rules
 
 %changelog
+* Fri Dec 04 2026 Matt Porter <mporter@konsulko.com> - 1.2.1-1
+- Get nv_tcu_demuxer from the Jetson Linux R39.2.2 BSP. The binary and
+  its license are the same as in R39.2.1.
+
 * Fri Dec 04 2026 Matt Porter <mporter@konsulko.com> - 1.2.0-1
 - Move the console links to /dev/topo/by-id/<serial>/.
 - Explain the nv_tcu_demuxer default (T234) in the README and
