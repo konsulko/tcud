@@ -9,7 +9,7 @@ License: MIT
 Files: nvidia/*
 Copyright: NVIDIA Corporation
 License: NVIDIA-Driver-License
-Comment: nv_tcu_demuxer and the license text are from the Jetson Linux R39.2.1
+Comment: nv_tcu_demuxer and the license text are from the Jetson Linux R39.2.2
  BSP, Linux_for_Tegra/tools/demuxer/ and Linux_for_Tegra/. nvidia/fetch.sh
  gets them before the build. The binary is not modified.
 

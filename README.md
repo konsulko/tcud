@@ -151,7 +151,7 @@ See [docs/testing.md](docs/testing.md) and [docs/releasing.md](docs/releasing.md
 
 tcud is MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Konsulko Group.
 
-The packages also include `nv_tcu_demuxer` from the Jetson Linux R39.2.1 BSP,
+The packages also include `nv_tcu_demuxer` from the Jetson Linux R39.2.2 BSP,
 without change, and its license, `Tegra_Software_License_Agreement-Tegra-Linux.txt`.
 That license, not MIT, applies to `nv_tcu_demuxer`, so the packages are
 non-free. The two files are not in git: the build gets them from the BSP (see

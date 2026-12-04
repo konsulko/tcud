@@ -11,8 +11,8 @@
 # $TCUD_CACHE (default ~/.cache/tcud), and downloads the BSP if there is none.
 set -eu
 
-BSP=Jetson_Linux_R39.2.1_aarch64.tbz2
-URL=https://developer.download.nvidia.com/embedded/L4T/r39_Release_v2.1/release/$BSP
+BSP=Jetson_Linux_R39.2.2_aarch64.tbz2
+URL=https://developer.download.nvidia.com/embedded/L4T/r39_Release_v2.2/release/$BSP
 FILES="Linux_for_Tegra/tools/demuxer/nv_tcu_demuxer
 Linux_for_Tegra/Tegra_Software_License_Agreement-Tegra-Linux.txt"
 
