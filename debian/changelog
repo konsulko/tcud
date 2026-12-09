@@ -1,3 +1,10 @@
+tcud (1.2.2) unstable; urgency=medium
+
+  * Make ModemManager ignore the TOPO ttys. Its AT probe at plug-in
+    changed the line settings and made the console stream garbage.
+
+ -- Matt Porter <mporter@konsulko.com>  Wed, 09 Dec 2026 16:17:08 -0500
+
 tcud (1.2.1) unstable; urgency=medium
 
   * Get nv_tcu_demuxer from the Jetson Linux R39.2.2 BSP. The binary and
