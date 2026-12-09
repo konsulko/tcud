@@ -9,3 +9,10 @@ ACTION!="remove", SUBSYSTEM=="tty", SUBSYSTEMS=="usb", \
     ATTRS{idVendor}=="0955", ATTRS{idProduct}=="7045", \
     ENV{ID_USB_INTERFACE_NUM}=="01", \
     TAG+="systemd", ENV{SYSTEMD_WANTS}+="tcud@%k.service"
+
+# ModemManager probes new ACM ttys with AT commands. It runs as root, so it opens
+# the tty while the demuxer holds it, changes the line settings and sends bytes
+# to the TOPO. The console stream is then garbage. Keep it off every TOPO tty.
+ACTION!="remove", SUBSYSTEM=="tty", SUBSYSTEMS=="usb", \
+    ATTRS{idVendor}=="0955", ATTRS{idProduct}=="7045", \
+    ENV{ID_MM_DEVICE_IGNORE}="1"

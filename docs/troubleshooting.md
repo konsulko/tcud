@@ -40,3 +40,15 @@ The journal tells you why:
 
 Make sure that the mode is correct for the board: `t234` for an AGX Orin and
 `t264` for an AGX Thor. See [configuration.md](configuration.md).
+
+If a console shows garbage, or nothing, after the TOPO was plugged in, find
+out if ModemManager probed the tty:
+
+```
+journalctl -u ModemManager | grep ttyACM
+```
+
+tcud tells ModemManager to ignore the TOPO ttys. Make sure that
+`udevadm info /dev/ttyACM0` shows `ID_MM_DEVICE_IGNORE=1`. If the property is
+missing, run `sudo udevadm control --reload`, then unplug and plug in the
+TOPO again.
